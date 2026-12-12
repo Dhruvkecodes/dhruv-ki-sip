@@ -1,33 +1,13 @@
-from uuid import uuid4
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import FastAPI
 
-app = FastAPI(title="Quest API")
+api_path = Path(__file__).with_name("import requests.py")
+api_spec = spec_from_file_location("quest_api", api_path)
+if api_spec is None or api_spec.loader is None:
+    raise ImportError(f"Unable to load quest API from {api_path}")
 
-quests: dict[str, int] = {}
-
-
-class QuestCreate(BaseModel):
-    hearts: int = Field(ge=1, le=3, strict=True)
-
-
-class QuestResponse(BaseModel):
-    success: bool
-    quest_id: str
-    hearts: int
-
-
-@app.post("/quests", response_model=QuestResponse, status_code=201)
-def create_quest(quest: QuestCreate) -> QuestResponse:
-    quest_id = uuid4().hex
-    quests[quest_id] = quest.hearts
-    return QuestResponse(success=True, quest_id=quest_id, hearts=quest.hearts)
-
-
-@app.get("/quests/{quest_id}", response_model=QuestResponse)
-def get_quest(quest_id: str) -> QuestResponse:
-    hearts = quests.get(quest_id)
-    if hearts is None:
-        raise HTTPException(status_code=404, detail="Quest not found")
-    return QuestResponse(success=True, quest_id=quest_id, hearts=hearts)
+api_module = module_from_spec(api_spec)
+api_spec.loader.exec_module(api_module)
+app: FastAPI = api_module.app

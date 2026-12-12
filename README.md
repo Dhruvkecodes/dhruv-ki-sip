@@ -9,6 +9,12 @@ python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
+You can also start the API directly from the backend file:
+
+```powershell
+python "import requests.py"
+```
+
 Open `http://127.0.0.1:8000/docs` to try the endpoints in FastAPI's interactive API page.
 
 ## Endpoints
